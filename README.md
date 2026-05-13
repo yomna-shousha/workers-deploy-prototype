@@ -62,7 +62,12 @@ Production secrets are separate and live on the Worker itself.
 
 ### 1. GitHub repo settings
 
-- Set `staging` as the default branch (PRs automatically target it)
+**If you have a standalone repo** (not a monorepo), set `staging` as the default branch so PRs automatically target it.
+
+**If you have a monorepo**, keep `main` as the default branch — you don't want to change repo-wide settings for one app. Instead, establish a team convention: developers working on Worker apps branch off `staging` and open PRs against `staging`. The GitHub Actions workflow is already scoped by path (`apps/**`) and branch, so it only triggers for Worker app changes on the right branches.
+
+Branch protection (both cases):
+
 - Protect `main` — require PR reviews, restrict who can merge to leads/senior engineers
 - Optionally protect `staging` too — require PRs, no direct push
 
