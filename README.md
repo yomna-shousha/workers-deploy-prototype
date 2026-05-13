@@ -4,7 +4,7 @@ A monorepo deployment setup for Cloudflare Workers using **Worker Previews** for
 
 ## How it works
 
-**One Worker. No Wrangler environments.** Production config lives at the top level of `wrangler.jsonc`. Preview/staging config lives in the `previews` block.
+**One Worker. No Wrangler environments.** Production config lives on the Worker in your Wrangler config file. Preview and staging config lives in the `previews` block of the same file.
 
 ### Branches
 
@@ -36,15 +36,21 @@ feature/new-hero ──PR──→ staging ──PR──→ main
 
 ### Rollback
 
-Since production uses `wrangler deploy`, every deploy creates a version. To roll back:
+Every production deploy creates a version tagged with the commit SHA. You can see which commit each version corresponds to and roll back without rebuilding:
 
 ```sh
-# List versions
+# List versions — each is tagged with its commit SHA
 npx wrangler versions list
+#  Version ID     Tag            Message                          Source
+#  fa8bbc7d       abc1234        feat: new hero section           Wrangler
+#  612ff9f1       def5678        fix: nav alignment               Wrangler
+#  54c9686d       789abcd        chore: update deps               Wrangler
 
-# Roll back to a previous version
-npx wrangler versions deploy <previous-version-id>@100%
+# Roll back to a specific commit's version
+npx wrangler versions deploy 612ff9f1@100%
 ```
+
+Rollback is instant (~5s) — no rebuild, no secret re-injection, just a pointer flip to the previous version.
 
 ## Setup
 
@@ -119,7 +125,7 @@ apps/website/
 │   └── secrets.staging.json     ← Staging secret key → vault reference mappings
 ├── src/
 │   └── index.ts                 ← Worker source
-├── wrangler.jsonc               ← Production vars at top level, staging vars in previews block
+├── wrangler.jsonc               ← Production vars on the Worker, staging vars in previews block
 ├── package.json
 └── tsconfig.json
 
@@ -137,5 +143,6 @@ If you were previously using Wrangler environments (`--env staging`, `--env prod
 | `wrangler deploy --env staging` | `wrangler preview --name staging` |
 | `wrangler deploy --env production` | `wrangler deploy` (from `main`) |
 | Two or three Workers in your account | One Worker |
-| Rebuild + redeploy to roll back | `wrangler versions deploy <old-version>@100%` |
+| Rebuild + redeploy to roll back | `wrangler versions deploy <old-version>@100%` (~5s, no rebuild) |
 | No preview URLs (or slow 14-min builds) | Instant preview URLs per branch |
+| No version history, no commit traceability | Every version tagged with commit SHA |
