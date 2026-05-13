@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "my-website",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-05-08",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+
+  // Production vars — applied when running `wrangler deploy` from the main branch
+  "vars": {
+    "APP_ENV": "production",
+    "API_URL": "https://api.example.com",
+    "ANALYTICS_TOKEN": "prod-analytics-token"
+  },
+
+  // Preview vars — applied when running `wrangler preview` from staging or feature branches
+  // All previews (feature branches AND the staging preview) use these values
+  "previews": {
+    "vars": {
+      "APP_ENV": "staging",
+      "API_URL": "https://api.staging.example.com",
+      "ANALYTICS_TOKEN": "staging-analytics-token"
+    }
+  }
+}

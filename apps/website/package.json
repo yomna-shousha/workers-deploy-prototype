@@ -1,0 +1,15 @@
+{
+  "name": "website",
+  "version": "0.1.0",
+  "private": true,
+  "cloudflare": {
+    "deployAsWorker": true
+  },
+  "scripts": {
+    "build": "echo 'build step here (e.g. opennextjs-cloudflare build)'",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.90.0"
+  }
+}
