@@ -22,9 +22,9 @@ feature/new-hero ──PR──→ staging ──PR──→ main
   wrangler preview    wrangler preview   wrangler deploy
        │              --name staging         │
        ▼                    ▼               ▼
-  feature-new-hero.     staging.        production
-  preview.example.com   preview.example.com   example.com
-  (staging config)      (staging config)    (prod config)
+  feature-new-hero.     staging.           app.example.com
+  previews.example.com  previews.example.com  (prod config)
+  (staging config)      (staging config)
 ```
 
 1. Developer creates `feature/new-hero` off `staging`, opens PR against `staging`
@@ -52,12 +52,18 @@ npx wrangler versions deploy 612ff9f1@100%
 
 Rollback is instant (~5s) — no rebuild, no secret re-injection, just a pointer flip to the previous version.
 
+### Secrets
+
+Preview secrets are set once and shared across **all** previews (feature branches and staging). This is intentional — all previews point at your staging/dev backend, so they all use the same secrets.
+
+Production secrets are separate and live on the Worker itself.
+
 ## Setup
 
 ### 1. GitHub repo settings
 
-- Set `staging` as the default branch
-- Protect `main` — require PR reviews, restrict who can merge
+- Set `staging` as the default branch (PRs automatically target it)
+- Protect `main` — require PR reviews, restrict who can merge to leads/senior engineers
 - Optionally protect `staging` too — require PRs, no direct push
 
 ### 2. GitHub secrets
@@ -92,9 +98,11 @@ npx wrangler secret put WEBHOOK_SECRET
 npx wrangler secret put THIRD_PARTY_API_KEY
 ```
 
-### 5. Custom domain for previews (optional)
+### 5. Custom domain for previews
 
-To get preview URLs on your own domain (e.g. `feature-name.preview.example.com`):
+We recommend using a `previews` subdomain on your domain. This keeps preview URLs cleanly separated from your production domain and makes it easy to apply a single [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/) policy to all previews.
+
+For example, if your production site is at `app.example.com`, set up `previews.example.com` for previews:
 
 ```sh
 curl --request PUT \
@@ -103,15 +111,23 @@ curl --request PUT \
   --header "Content-Type: application/json" \
   --data '{
     "zone_id": "{zone_id}",
-    "hostname": "preview.example.com",
+    "hostname": "previews.example.com",
     "service": "my-website",
     "previews_enabled": true
   }'
 ```
 
-This provisions a wildcard DNS record and SSL cert. Preview URLs become `{branch}.preview.example.com`.
+This provisions a wildcard DNS record (`*.previews.example.com`) and a wildcard SSL certificate automatically. Preview URLs become:
 
-Protect with Cloudflare Access to restrict to your team.
+| Branch | Preview URL |
+|---|---|
+| `feature/new-hero` | `feature-new-hero.previews.example.com` |
+| `feature/dark-mode` | `feature-dark-mode.previews.example.com` |
+| `staging` | `staging.previews.example.com` |
+
+You can also add a `dev` branch preview at `dev.previews.example.com` if your team uses a dev branch — it is just another preview name.
+
+Protect all previews with a single Cloudflare Access policy on `*.previews.example.com` to restrict access to your team.
 
 ## File structure
 
@@ -144,5 +160,4 @@ If you were previously using Wrangler environments (`--env staging`, `--env prod
 | `wrangler deploy --env production` | `wrangler deploy` (from `main`) |
 | Two or three Workers in your account | One Worker |
 | Rebuild + redeploy to roll back | `wrangler versions deploy <old-version>@100%` (~5s, no rebuild) |
-| No preview URLs (or slow 14-min builds) | Instant preview URLs per branch |
 | No version history, no commit traceability | Every version tagged with commit SHA |
